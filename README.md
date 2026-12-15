@@ -27,6 +27,32 @@ If it will not connect, press **Test** in the app: it says whether the PC
 refused, timed out (usually the firewall), or gave an address that is not on
 your Wi-Fi.
 
+## Frame rate
+
+Both sides send as fast as they can, then settle where the slower end can keep
+up. Nothing is capped at 8 fps any more.
+
+- On the page, **Frames** is the target (10-30 fps) and **Detail** the starting
+  picture size. When encoding or the link cannot keep up, the page lowers
+  quality first and width second, and climbs back when there is headroom. Each
+  panel shows live numbers: fps, encode time, width, kbit/s.
+- On the phone, **Send** picks the capture size (Auto, Fast 360p, Normal 480p,
+  High 540p) and **Frames** the target (10/15/20/24/Max). In Auto it trims JPEG
+  quality to hold the rate, and it reports its measured fps and ms/frame back
+  to the PC page.
+
+Where the limit usually is:
+
+| Direction | Bottleneck | What helps |
+| --- | --- | --- |
+| Phone to PC | the phone's JPEG encoder (roughly 40-60 ms per 480x852 frame on a Cortex-A7) | Fast 360p, quality Auto |
+| PC to phone | the phone's JPEG decode, and the PC's encode on old CPUs | Detail Normal or Fast, 20-24 fps |
+| Both | Wi-Fi, only at high settings | lower Detail |
+
+The phone's numbers above are estimates from the hardware class, not
+measurements on the device; the app prints its real measured fps and ms/frame
+on screen and on the PC page.
+
 ## When the phone cannot reach the PC
 
 The PC lists every address it has, with its adapter name, and the page shows a
@@ -56,6 +82,8 @@ QR code for each one.
   PC's sound.
 - The QR code on the page is a `screenlink://connect?host=...&port=...` link;
   the app opens pre-filled and connects.
+- The app sends a small JSON status frame (type 3) every 2 s with its measured
+  frame rate, frame cost and capture size; the page shows it.
 - Wire format, both directions: `[type:1][length:4 big endian][payload]`,
   type 1 = JPEG, type 2 = PCM.
 
@@ -63,7 +91,8 @@ QR code for each one.
 
 - Windows 10/11 64-bit and an Android phone on the same Wi-Fi.
 - One phone and one PC at a time.
-- Not tested on a real Windows PC or a real Android phone.
+- Not tested on a real Windows PC or a real Android phone by us. Both sides
+  show their own measured frame rate so the limit is visible, not guessed.
 - No audio from the phone, and no remote control: this shares screens, it does
   not drive the other device.
 
