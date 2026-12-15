@@ -1,7 +1,7 @@
 # ScreenLink
 
 Share screens between one Windows PC and one Android phone over your own Wi-Fi.
-No accounts, no internet, no install.
+No account, no internet, no install.
 
 ![The ScreenLink page in Chrome](screenlink-page.png)
 
@@ -9,40 +9,61 @@ No accounts, no internet, no install.
 - **Phone to PC:** the phone's screen only (Android 7 cannot capture what the
   phone plays; that API arrived in Android 10).
 
-Both directions can run at the same time.
+Both directions can run at the same time. Nothing leaves the local network.
 
 ## How to use it
 
-On the PC: unzip `SCREENLINK-v1.0-win64.zip`, run `ScreenLink.exe`, allow it
-through Windows Firewall (Private networks), and the page opens in Chrome.
-Press **Share this PC**, pick **Entire screen**, and tick **Share system audio**
-if you want the sound.
+On the PC: unzip `SCREENLINK-v1.1-win64.zip`, run `ScreenLink.exe`, allow it
+through Windows Firewall (or run `Allow-in-Windows-Firewall.bat` as
+administrator), and the page opens in Chrome. Press **Share this PC**, pick
+**Entire screen**, and tick **Share system audio** if you want the sound.
 
-On the phone: install `ScreenLink-v1.0-android.apk`, open it, press **Find PC**
-(or type the address the PC window shows), press **Connect**, then
+On the phone: install `ScreenLink-v1.1-android.apk`, open it, then either
+press **Find PC**, point the phone camera at the QR code on the PC page, or
+type one of the addresses the PC window lists. Press **Connect**, then
 **Share my screen** and allow the capture.
+
+If it will not connect, press **Test** in the app: it says whether the PC
+refused, timed out (usually the firewall), or gave an address that is not on
+your Wi-Fi.
+
+## When the phone cannot reach the PC
+
+The PC lists every address it has, with its adapter name, and the page shows a
+QR code for each one.
+
+1. **Firewall.** Allow `ScreenLink.exe` on Private networks, or run
+   `Allow-in-Windows-Firewall.bat` (adds inbound rules for TCP 9090 and UDP
+   9091 on every profile).
+2. **Several addresses.** VPN and virtual adapters (Cloudflare WARP,
+   VirtualBox, Hyper-V, WSL) are never reachable from the phone. The PC marks
+   them in the page; use the plain Wi-Fi/Ethernet address.
+3. **VPN / WARP on the PC.** Turn it off while using ScreenLink.
+4. **Not the same network.** The phone must be on Wi-Fi (not mobile data), on
+   the same router, not a guest network, and the router must not isolate
+   clients.
 
 ## How it works
 
 - `ScreenLink.exe` is one self-contained Windows program: it serves the page on
   `127.0.0.1:8080`, listens for the phone on TCP 9090, and answers the phone's
-  "Find PC" broadcast on UDP 9091.
+  "Find PC" broadcast on UDP 9091 with every address it has.
 - The page captures this PC with Chrome's `getDisplayMedia` (screen + system
   audio), encodes frames as JPEG and audio as 16 kHz mono PCM, and sends them
   to the program over a WebSocket.
 - The Android app captures the phone with `MediaProjection` and sends JPEG
-  frames over the same TCP connection.
+  frames over the same TCP connection. It reads the PC's video and plays the
+  PC's sound.
+- The QR code on the page is a `screenlink://connect?host=...&port=...` link;
+  the app opens pre-filled and connects.
 - Wire format, both directions: `[type:1][length:4 big endian][payload]`,
   type 1 = JPEG, type 2 = PCM.
 
-Nothing leaves the local network.
-
 ## Limits
 
-- Windows 10/11 64-bit and an Android phone with Chrome on the same Wi-Fi.
+- Windows 10/11 64-bit and an Android phone on the same Wi-Fi.
 - One phone and one PC at a time.
-- Not tested on a real Windows PC yet; the Android app is untested on a real
-  device too.
+- Not tested on a real Windows PC or a real Android phone.
 - No audio from the phone, and no remote control: this shares screens, it does
   not drive the other device.
 
@@ -50,5 +71,5 @@ Nothing leaves the local network.
 
 - PC: Go 1.21+, `cd pc && go build` (the page is embedded with `go:embed`).
 - Android: `./build_apk.sh`, which uses the plain SDK tools (`aapt2`, `d8`,
-  `apksigner`) with no Gradle. Compiles against `android.jar` API 24 to keep it
-  honest about Android 7.
+  `apksigner`) with no Gradle. The sources are compiled against the API 24
+  `android.jar` as a check, so nothing newer than Android 7.0 is referenced.
